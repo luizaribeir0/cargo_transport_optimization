@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CargoAI — Otimização de Transporte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">CARGO<span>AI</span></div>
+  <div class="header-tag">Knapsack Optimizer v2.0</div>
+  <div class="header-right">
+    <div class="status-pill"><div class="status-dot"></div>Sistema Ativo</div>
+    <span class="header-info">Flask · Python · Univates 2026</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="sidebar">
+
+    <!-- VEHICLE CONFIG -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🚚</div>
+        <div class="card-title">Veículo</div>
+        <div class="card-subtitle">CONFIG</div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label data-tip="Peso máximo suportado pelo veículo">Capacidade máxima (kg)</label>
+          <input type="number" id="capacity" value="50" min="1" max="10000">
+        </div>
+        <div id="vehicle-info"></div>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📦</div>
+        <div class="card-title">Pacotes</div>
+        <div class="card-subtitle" id="item-count">0 itens</div>
+      </div>
+      <div class="card-body">
+        <div class="section-heading">Adicionar Pacote</div>
+        <div class="row2">
+          <div class="field">
+            <label>Nome</label>
+            <input type="text" id="item-name" placeholder="Pacote A">
+          </div>
+          <div></div>
+          <div class="field">
+            <label>Peso (kg)</label>
+            <input type="number" id="item-weight" value="5" min="0.1" step="0.1">
+          </div>
+          <div class="field">
+            <label>Valor (R$)</label>
+            <input type="number" id="item-value" value="10" min="1">
+          </div>
+        </div>
+        <button class="btn btn-outline btn-full btn-sm" id="add-btn">+ Adicionar Pacote</button>
+
+        <div class="section-heading" style="margin-top:1rem">Lista de Pacotes</div>
+        <div class="items-scroll">
+          <table class="items-table">
+            <thead><tr>
+              <th>#</th><th>Nome</th><th>Peso</th><th>Valor</th><th></th>
+            </tr></thead>
+            <tbody id="items-body"></tbody>
+          </table>
+        </div>
+        <div class="items-actions">
+          <button class="btn btn-ghost btn-sm" id="load-example-btn">📋 Carregar Exemplo</button>
+          <button class="btn btn-ghost btn-sm danger" id="clear-btn">✕ Limpar</button>
+        </div>
+      </div>
+      <div class="corner-tag">MANIFESTO</div>
+    </div>
+
+    <!-- METHOD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">⚙️</div>
+        <div class="card-title">Método</div>
+      </div>
+      <div class="card-body">
+        <div class="method-cards">
+          <div class="method-card selected" id="mc-ga" data-method="ga">
+            <div class="mc-icon">🧬</div>
+            <div class="mc-title">AG</div>
+            <div class="mc-desc">Algoritmo Genético</div>
+            <div class="mc-badge">SELECIONADO</div>
+          </div>
+          <div class="method-card" id="mc-astar" data-method="astar">
+            <div class="mc-icon">⭐</div>
+            <div class="mc-title">A*</div>
+            <div class="mc-desc">Busca pela Melhor Escolha</div>
+            <div class="mc-badge">SELECIONADO</div>
+          </div>
+        </div>
+
+        <!-- GA PARAMS -->
+        <div id="params-ga" style="margin-top:1rem">
+          <div class="section-heading">Parâmetros AG</div>
+          <div class="param-grid">
+            <div class="field">
+              <label data-tip="Nº de soluções por geração">Tamanho Pop.</label>
+              <input type="number" id="ga-pop" value="60" min="10" max="500">
+            </div>
+            <div class="field">
+              <label data-tip="Nº de gerações a evoluir">Gerações</label>
+              <input type="number" id="ga-gen" value="200" min="10" max="2000">
+            </div>
+            <div class="field">
+              <label data-tip="Taxa de cruzamento (0.5–1.0)">Crossover</label>
+              <input type="number" id="ga-cross" value="0.85" min="0.1" max="1" step="0.05">
+            </div>
+            <div class="field">
+              <label data-tip="Taxa de mutação (0.0–0.3)">Mutação</label>
+              <input type="number" id="ga-mut" value="0.02" min="0.001" max="0.5" step="0.005">
+            </div>
+            <div class="field">
+              <label data-tip="Tamanho do torneio">Torneio</label>
+              <input type="number" id="ga-tour" value="5" min="2" max="20">
+            </div>
+            <div class="field">
+              <label data-tip="Indivíduos preservados">Elitismo</label>
+              <input type="number" id="ga-elite" value="3" min="0" max="20">
+            </div>
+          </div>
+        </div>
+
+        <!-- A* PARAMS -->
+        <div id="params-astar" style="margin-top:1rem;display:none">
+          <div class="section-heading">Parâmetros A*</div>
+          <div class="astar-info">
+            <h4>Heurística Admissível</h4>
+            <p>Utiliza a <strong class="blue">relaxação fracionária</strong> como estimativa h(n) do valor restante máximo possível.</p>
+            <p style="margin-top:6px">Garante solução <strong class="green">ótima global</strong>.</p>
+            <div class="divider"></div>
+            <div class="info-row"><span class="lbl">g(n)</span><span class="val">Valor acumulado atual</span></div>
+            <div class="info-row"><span class="lbl">h(n)</span><span class="val">Estimativa fracionária</span></div>
+            <div class="info-row"><span class="lbl">f(n)</span><span class="val highlight">g(n) + h(n)</span></div>
+          </div>
+          <div class="field" style="margin-top:0.75rem">
+            <label data-tip="Limite máximo de nós expandidos">Limite de Nós</label>
+            <input type="number" id="astar-limit" value="500000" min="1000" max="5000000">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RUN -->
+    <div class="card">
+      <div class="card-body run-section">
+        <button class="run-all-btn" id="run-btn">
+          <div class="spinner" id="spinner"></div>
+          <span id="run-text">▶ EXECUTAR OTIMIZAÇÃO</span>
+        </button>
+        <button class="btn btn-outline btn-full btn-sm" id="compare-btn">⚡ Comparar Ambos</button>
+        <div class="progress-wrap" id="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="progress-label" id="progress-label">Processando no servidor...</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="main-col">
+
+    <!-- RESULT BANNER -->
+    <div class="result-banner" id="result-banner">
+      <div class="result-top">
+        <div>
+          <div class="result-title">Melhor Solução <span id="res-method-badge">AG</span></div>
+          <div class="result-meta" id="res-meta">—</div>
+        </div>
+      </div>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-label">Valor Total</div>
+          <div class="stat-value" id="res-value">—</div>
+          <div class="stat-unit">R$</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Peso Utilizado</div>
+          <div class="stat-value" id="res-weight">—</div>
+          <div class="stat-unit">kg</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pacotes</div>
+          <div class="stat-value" id="res-items">—</div>
+          <div class="stat-unit">selecionados</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Tempo</div>
+          <div class="stat-value" id="res-time">—</div>
+          <div class="stat-unit">ms</div>
+        </div>
+      </div>
+      <div class="capacity-bar-wrap">
+        <div class="capacity-bar-label">
+          <span>Capacidade utilizada</span>
+          <span id="cap-pct">0%</span>
+        </div>
+        <div class="capacity-bar-track">
+          <div class="capacity-bar-fill" id="cap-bar"></div>
+        </div>
+      </div>
+      <div style="margin-top:1rem">
+        <div class="section-heading">Pacotes Selecionados</div>
+        <div class="selected-items" id="selected-items"></div>
+      </div>
+    </div>
+
+    <!-- CHART + LOG -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="chart">📈 Evolução</button>
+        <button class="tab" data-tab="log">📋 Log</button>
+        <button class="tab" data-tab="compare">⚡ Comparação</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-chart">
+        <div class="chart-area">
+          <canvas id="evolution-chart"></canvas>
+          <div class="chart-empty" id="chart-empty">
+            <div class="chart-empty-icon">📊</div>
+            <div class="chart-empty-text">Execute o Algoritmo Genético para ver a evolução do fitness</div>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span><span class="dot amber">━</span> Melhor fitness</span>
+          <span><span class="dot blue">━</span> Fitness médio</span>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-log">
+        <div class="log-box" id="log-box"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-compare">
+        <div id="compare-content">
+          <div class="compare-empty">
+            Clique em "Comparar Ambos" para comparar AG e A* no mesmo problema.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALGORITHM INFO -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🔬</div>
+        <div class="card-title">Detalhes do Algoritmo</div>
+        <div class="card-subtitle" id="algo-detail-label">—</div>
+      </div>
+      <div class="card-body" id="algo-detail-body">
+        <div class="detail-empty">Execute uma otimização para ver os detalhes.</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
